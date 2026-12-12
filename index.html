@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Karaoke — Lista de Músicas</title>
+<meta name="description" content="Busque na lista de músicas do karaokê por cantor, código, música ou início da letra.">
+<style>
+  :root {
+    --bg: #14101f;
+    --panel: #1f1933;
+    --panel-2: #282040;
+    --text: #f4f1ff;
+    --muted: #b9b0d9;
+    --accent: #ff4fa3;
+    --accent-2: #7c5cff;
+    --code-bg: #ffd166;
+    --code-text: #241a00;
+    --border: #3a2f5e;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: radial-gradient(1200px 500px at 50% -10%, #3b2566 0%, var(--bg) 60%);
+    color: var(--text);
+    min-height: 100vh;
+  }
+  header {
+    text-align: center;
+    padding: 2rem 1rem 1rem;
+  }
+  header h1 {
+    margin: 0;
+    font-size: clamp(2rem, 6vw, 3.2rem);
+    letter-spacing: .02em;
+    background: linear-gradient(90deg, var(--accent), var(--accent-2));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  header p { color: var(--muted); margin: .5rem 0 0; }
+  .busca {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    padding: .9rem 1rem;
+    background: rgba(20, 16, 31, .92);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--border);
+  }
+  .busca .caixa { max-width: 880px; margin: 0 auto; position: relative; }
+  .busca input {
+    width: 100%;
+    font-size: 1.15rem;
+    padding: .95rem 3rem .95rem 1.1rem;
+    border-radius: 999px;
+    border: 2px solid var(--border);
+    background: var(--panel);
+    color: var(--text);
+    outline: none;
+  }
+  .busca input:focus { border-color: var(--accent); }
+  .busca input::placeholder { color: var(--muted); }
+  .limpar {
+    position: absolute;
+    right: .45rem;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 2.3rem;
+    height: 2.3rem;
+    border: none;
+    border-radius: 50%;
+    background: var(--panel-2);
+    color: var(--text);
+    font-size: 1.1rem;
+    cursor: pointer;
+    display: none;
+  }
+  main { max-width: 880px; margin: 0 auto; padding: 1rem; }
+  #resumo { color: var(--muted); margin: .2rem 0 1rem; font-size: .95rem; }
+  .linha {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    grid-template-areas: "musica codigo" "cantor codigo" "letra letra";
+    gap: .15rem .8rem;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: .85rem 1rem;
+    margin-bottom: .6rem;
+  }
+  .musica { grid-area: musica; font-weight: 700; font-size: 1.05rem; }
+  .cantor { grid-area: cantor; color: var(--muted); }
+  .letra { grid-area: letra; color: var(--muted); font-style: italic; font-size: .92rem; }
+  .codigo {
+    grid-area: codigo;
+    align-self: center;
+    background: var(--code-bg);
+    color: var(--code-text);
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    border: none;
+    border-radius: 10px;
+    padding: .5rem .7rem;
+    font-size: 1.05rem;
+    cursor: pointer;
+  }
+  .codigo:active { transform: scale(.96); }
+  mark { background: var(--accent); color: #fff; border-radius: 3px; padding: 0 1px; }
+  #mais {
+    display: none;
+    width: 100%;
+    padding: 1rem;
+    margin: .5rem 0 2rem;
+    border-radius: 14px;
+    border: 1px solid var(--border);
+    background: var(--panel-2);
+    color: var(--text);
+    font-size: 1rem;
+    cursor: pointer;
+  }
+  .vazio { text-align: center; color: var(--muted); padding: 3rem 1rem; }
+  footer { text-align: center; color: var(--muted); padding: 1rem 1rem 2.5rem; font-size: .9rem; }
+  #aviso {
+    position: fixed;
+    left: 50%;
+    bottom: 1.2rem;
+    transform: translateX(-50%) translateY(200%);
+    background: var(--accent);
+    color: #fff;
+    font-weight: 700;
+    padding: .7rem 1.2rem;
+    border-radius: 999px;
+    transition: transform .25s ease;
+    z-index: 20;
+  }
+  #aviso.mostrar { transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+<header>
+  <h1>🎤 Karaoke</h1>
+  <p>Lista de músicas — busque por cantor, código, música ou início da letra</p>
+</header>
+
+<div class="busca">
+  <div class="caixa">
+    <input id="q" type="search" autocomplete="off" autofocus
+           placeholder="Buscar… ex.: abba, 06549, são paulo, tem dias que eu digo"
+           aria-label="Buscar na lista de músicas">
+    <button class="limpar" id="limpar" aria-label="Limpar busca">✕</button>
+  </div>
+</div>
+
+<main>
+  <p id="resumo">Carregando a lista…</p>
+  <div id="resultados"></div>
+  <button id="mais">Mostrar mais</button>
+</main>
+
+<footer>Toque no código amarelo para copiar. Boa cantoria! 🎶</footer>
+<div id="aviso" role="status"></div>
+
+<script>
+const PAGINA = 200;
+let musicas = [];      // [cantor, codigo, musica, inicioDaLetra]
+let normalizadas = []; // texto de busca sem acento, por linha
+let filtradas = [];
+let exibidas = 0;
+
+const q = document.getElementById('q');
+const limpar = document.getElementById('limpar');
+const resumo = document.getElementById('resumo');
+const resultados = document.getElementById('resultados');
+const mais = document.getElementById('mais');
+const aviso = document.getElementById('aviso');
+
+const semAcento = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const escapar = s => s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+// Destaca os termos buscados no texto original (comparando sem acento)
+function destacar(texto, termos) {
+  if (!termos.length) return escapar(texto);
+  const norm = semAcento(texto);
+  const marcas = new Array(texto.length).fill(false);
+  for (const termo of termos) {
+    let i = norm.indexOf(termo);
+    while (i !== -1) {
+      for (let j = i; j < i + termo.length && j < marcas.length; j++) marcas[j] = true;
+      i = norm.indexOf(termo, i + 1);
+    }
+  }
+  let html = '', aberto = false;
+  for (let i = 0; i < texto.length; i++) {
+    if (marcas[i] && !aberto) { html += '<mark>'; aberto = true; }
+    if (!marcas[i] && aberto) { html += '</mark>'; aberto = false; }
+    html += escapar(texto[i]);
+  }
+  if (aberto) html += '</mark>';
+  return html;
+}
+
+function linhaHTML([cantor, codigo, musica, inicio], termos) {
+  return `<article class="linha">
+    <div class="musica">${destacar(musica, termos)}</div>
+    <div class="cantor">${destacar(cantor, termos)}</div>
+    ${inicio ? `<div class="letra">“${destacar(inicio, termos)}”</div>` : ''}
+    <button class="codigo" data-codigo="${escapar(codigo)}" title="Copiar código">${destacar(codigo, termos)}</button>
+  </article>`;
+}
+
+function renderizar(termos) {
+  const lote = filtradas.slice(exibidas, exibidas + PAGINA);
+  resultados.insertAdjacentHTML('beforeend', lote.map(m => linhaHTML(m, termos)).join(''));
+  exibidas += lote.length;
+  mais.style.display = exibidas < filtradas.length ? 'block' : 'none';
+  if (exibidas < filtradas.length) {
+    mais.textContent = `Mostrar mais (${(filtradas.length - exibidas).toLocaleString('pt-BR')} restantes)`;
+  }
+}
+
+function buscar() {
+  const termos = semAcento(q.value).split(/\s+/).filter(Boolean);
+  limpar.style.display = q.value ? 'block' : 'none';
+  filtradas = termos.length
+    ? musicas.filter((_, i) => termos.every(t => normalizadas[i].includes(t)))
+    : musicas;
+  exibidas = 0;
+  resultados.innerHTML = '';
+  if (!filtradas.length) {
+    resumo.textContent = '';
+    resultados.innerHTML = '<div class="vazio">Nenhuma música encontrada para essa busca. 😢<br>Tente outro cantor, código ou trecho da letra.</div>';
+    mais.style.display = 'none';
+    return;
+  }
+  resumo.textContent = termos.length
+    ? `${filtradas.length.toLocaleString('pt-BR')} música(s) encontrada(s)`
+    : `${musicas.length.toLocaleString('pt-BR')} músicas na lista — comece a digitar para buscar`;
+  renderizar(termos);
+  // guarda os termos para o "mostrar mais"
+  mais.onclick = () => renderizar(termos);
+}
+
+let timer;
+q.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(buscar, 120); });
+limpar.addEventListener('click', () => { q.value = ''; buscar(); q.focus(); });
+
+resultados.addEventListener('click', async e => {
+  const btn = e.target.closest('.codigo');
+  if (!btn) return;
+  try {
+    await navigator.clipboard.writeText(btn.dataset.codigo);
+    aviso.textContent = `Código ${btn.dataset.codigo} copiado!`;
+  } catch {
+    aviso.textContent = `Código: ${btn.dataset.codigo}`;
+  }
+  aviso.classList.add('mostrar');
+  setTimeout(() => aviso.classList.remove('mostrar'), 1800);
+});
+
+fetch('musicas.json')
+  .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
+  .then(dados => {
+    musicas = dados;
+    normalizadas = dados.map(linha => semAcento(linha.join(' ')));
+    buscar();
+  })
+  .catch(() => {
+    resumo.textContent = 'Não foi possível carregar a lista de músicas. Recarregue a página.';
+  });
+</script>
+</body>
+</html>
